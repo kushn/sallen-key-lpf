@@ -1,0 +1,30 @@
+* Sallen-Key 2nd-order Butterworth low-pass filter, unity gain
+* Spec: fc = 1 kHz, Q = 0.7071 (maximally flat)
+* Design (equal-R, C-ratio sets Q):  Q = sqrt(C1/C2)/2  ->  C1 = 2*C2
+*   C2 = 10 nF, C1 = 20 nF (2 x 10 nF parallel)
+*   R  = 1/(2*pi*fc*sqrt(C1*C2)) = 11254 ohm -> nearest E24 = 11 k
+*   Resulting design values: fc = 1023 Hz (+2.3% from E24 rounding), Q = 0.7071
+*
+* Topology: Vin - R1 - n1 - R2 - n2 - (opamp+), C1 from n1 to OUT (feedback),
+* C2 from n2 to GND, opamp as unity-gain buffer (OUT tied to inverting input).
+* Op-amp modeled as ideal VCVS (gain 1e6). Re-run with a TL072 macromodel to
+* see GBW effects -- that is your extension, not this file's job.
+
+Vin in 0 DC 0 AC 1
+R1  in n1 11k
+R2  n1 n2 11k
+C1  n1 out 20n
+C2  n2 0   10n
+Eop out 0 n2 out 1e6
+
+.ac dec 200 10 100k
+
+.control
+run
+meas ac gpass  find vdb(out) at=20
+meas ac f3db   when vdb(out)=-3.0103
+meas ac g10k   find vdb(out) at=10k
+meas ac g100k  find vdb(out) at=100k
+wrdata resp.txt vdb(out)
+.endc
+.end
